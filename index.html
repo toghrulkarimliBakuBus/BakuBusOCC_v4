@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<title>BakuBus — Hadisə İdarəetmə Sistemi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+  :root{
+    --bg:#F4F5F9; --card:#FFFFFF; --ink:#10131A; --txt:#23262E; --mut:#7A7E89;
+    --line:#ECEDF2; --fill:#F2F3F7;
+    --red:#E63946; --red2:#FF5A4E; --red-soft:#FDEBEC;
+    --grn:#16A576; --grn-soft:#E6F6F0; --amb:#D9930D; --amb-soft:#FCF3E1;
+    --blu:#3B6FE0; --blu-soft:#EAF0FC; --vio:#8B5CF6; --vio-soft:#F1EBFE;
+    --r:16px; --r-sm:12px;
+    --sh:0 1px 2px rgba(16,19,26,.05),0 8px 24px -8px rgba(16,19,26,.10);
+    --sh-lg:0 2px 6px rgba(16,19,26,.06),0 16px 40px -12px rgba(16,19,26,.16);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:'Manrope',-apple-system,sans-serif;background:var(--bg);min-height:100vh;color:var(--txt)}
+  :focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:4px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  /* ── HEADER (frosted) ── */
+  .header{background:rgba(255,255,255,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:13px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:1100;border-bottom:1px solid rgba(16,19,26,.06)}
+  .header img.logo{height:28px;display:block;filter:none}
+  .header .htitle{font-size:12px;font-weight:600;color:var(--mut)}
+  /* ── NAV: desktop pill / mobil alt bar ── */
+  .nav{display:flex;gap:4px;padding:10px 16px;position:sticky;top:55px;z-index:1090;background:rgba(244,245,249,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow-x:auto;-webkit-overflow-scrolling:touch;box-shadow:0 8px 16px -14px rgba(16,19,26,.4)}
+  .nav::-webkit-scrollbar{display:none}
+  .nav-btn{display:flex;align-items:center;gap:8px;padding:9px 16px;border:none;border-radius:999px;background:transparent;color:var(--mut);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all .18s}
+  .nav-btn .ni{display:flex;width:18px;height:18px}
+  .nav-btn .ni svg{width:18px;height:18px}
+  .nav-btn:hover{color:var(--ink)}
+  .nav-btn.active{background:var(--ink);color:#fff;box-shadow:0 6px 16px -6px rgba(16,19,26,.35)}
+  .view{display:none;padding-bottom:48px}
+  .view.active{display:block;animation:fadeUp .25s ease}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .offline-bar{display:none;background:var(--amb);color:#fff;text-align:center;padding:8px;font-size:13px;font-weight:700}
+  .offline-bar.show{display:block}
+  /* ── KART ── */
+  .card{background:var(--card);border-radius:var(--r);padding:20px;margin:12px 16px;box-shadow:var(--sh)}
+  .card-title{font-size:12px;font-weight:800;color:var(--mut);margin-bottom:16px;text-transform:uppercase;letter-spacing:.09em}
+  .fg{margin-bottom:16px}.fg:last-child{margin-bottom:0}
+  label{display:block;font-size:13px;font-weight:700;color:#3B3E47;margin-bottom:7px}
+  .req::after{content:" *";color:var(--red)}
+  input,select,textarea{width:100%;padding:12px 14px;font-size:15px;border:1.5px solid transparent;border-radius:var(--r-sm);background:var(--fill);color:var(--ink);font-family:inherit;font-weight:500;-webkit-appearance:none;transition:border-color .15s,background .15s}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--red);background:#fff}
+  input::placeholder,textarea::placeholder{color:#A6A9B3;font-weight:500}
+  textarea{resize:none;height:84px}
+  select{background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237A7E89' stroke-width='2.6' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .err{background:var(--red-soft);color:#B02430;padding:11px 14px;border-radius:var(--r-sm);font-size:13px;margin-bottom:12px;display:none;font-weight:600}
+  .ok{background:var(--grn-soft);color:#0D7D58;padding:10px 13px;border-radius:var(--r-sm);font-size:13px;margin-bottom:12px;display:none;font-weight:600}
+  .hint{font-size:12px;color:var(--mut);margin-top:6px;font-weight:500}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .d-Yaşıl{background:#16A576}.d-Sarı{background:#EFC11A}.d-Narıncı{background:#F07B16}.d-Qırmızı{background:#E63946}.d-Qara{background:#10131A}
+  /* ── ANA SƏHİFƏ ── */
+  .home-hero{margin:14px 16px;background:linear-gradient(135deg,#171A23 0%,#23283A 60%,#2A2230 100%);border-radius:20px;padding:28px 24px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--sh-lg)}
+  .home-hero::before{content:'';position:absolute;top:-70px;right:-50px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(230,57,70,.4),transparent 65%)}
+  .home-hero h2{font-size:23px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px;position:relative}
+  .home-hero p{font-size:13.5px;color:rgba(255,255,255,.66);line-height:1.65;max-width:520px;position:relative}
+  .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 16px}
+  .quick-btn{display:flex;flex-direction:column;align-items:center;background:var(--card);border:none;border-radius:var(--r);padding:18px 12px 16px;text-align:center;cursor:pointer;font-family:inherit;box-shadow:var(--sh);transition:transform .15s,box-shadow .15s}
+  .quick-btn:active{transform:scale(.97)}
+  .quick-btn .qi{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+  .quick-btn .qi svg{width:22px;height:22px}
+  .qi-red{background:var(--red-soft);color:var(--red)}
+  .qi-blue{background:var(--blu-soft);color:var(--blu)}
+  .qi-green{background:var(--grn-soft);color:var(--grn)}
+  .qi-violet{background:var(--vio-soft);color:var(--vio)}
+  .quick-btn .ql{font-size:13px;font-weight:800;color:var(--ink)}
+  .stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;padding:14px 16px}
+  .stats-row.s4{grid-template-columns:repeat(4,1fr)}
+  .sc{background:var(--card);border-radius:var(--r-sm);padding:15px 16px;box-shadow:var(--sh)}
+  .sn{font-size:26px;font-weight:800;color:var(--ink);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .sl{font-size:11.5px;color:var(--mut);margin-top:7px;font-weight:700}
+  .sn.aciq{color:var(--red)}.sn.icrada{color:var(--amb)}.sn.hell{color:var(--grn)}.sn.natamam{color:var(--vio)}.sn.elek{color:var(--grn)}
+  .depo-stat{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:#4A4D56;padding:9px 0;border-bottom:1px solid var(--line);font-weight:500}
+  .depo-stat:last-child{border-bottom:none}
+  .depo-stat b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+  /* ── FORMA ── */
+  .progress-wrap{padding:12px 16px 0}
+  .progress-bar{height:7px;background:#E5E7EE;border-radius:99px;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--grn),#2BC78F);width:0%;transition:width .3s;border-radius:99px}
+  .progress-text{font-size:11.5px;color:var(--mut);margin-top:6px;text-align:right;font-weight:700}
+  .tip-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .tip-btn{padding:15px 8px;border:1.5px solid transparent;border-radius:var(--r-sm);background:var(--fill);cursor:pointer;text-align:center;font-family:inherit;transition:all .15s}
+  .tip-btn .icon{font-size:23px;display:block;margin-bottom:6px}
+  .tip-btn .lbl{font-size:12px;font-weight:700;color:#4A4D56;line-height:1.3}
+  .tip-btn.sel{background:#fff;box-shadow:var(--sh)}
+  .tip-interval.sel{border-color:var(--blu)}.tip-nasazliq.sel{border-color:var(--amb)}
+  .tip-qeza.sel{border-color:var(--red)}.tip-sernishin.sel{border-color:var(--grn)}
+  .seg{display:flex;gap:8px}
+  .seg-btn{flex:1;padding:11px 6px;border:1.5px solid transparent;border-radius:var(--r-sm);background:var(--fill);cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;color:#4A4D56;text-align:center;transition:all .15s}
+  .seg-btn.sel{background:var(--ink);color:#fff;font-weight:700}
+  .accident-section{display:none}
+  .gps-btn{width:100%;padding:13px;background:var(--blu);color:#fff;border:none;border-radius:var(--r-sm);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 18px -8px rgba(59,111,224,.5)}
+  .gps-btn:disabled{opacity:.6}
+  #drv-map{height:220px;border-radius:var(--r-sm);margin-top:12px;display:none}
+  .stop-box{display:none;margin-top:12px;padding:13px 14px;background:var(--fill);border-radius:var(--r-sm);font-size:13px;color:#4A4D56;font-weight:500}
+  .stop-box .sb-stop{font-weight:800;color:var(--ink)}
+  .route-warn{display:none;margin-top:8px;padding:11px 13px;background:var(--amb-soft);color:#9A6A06;border-radius:var(--r-sm);font-size:13px;font-weight:600}
+  .route-ok{display:none;margin-top:8px;padding:11px 13px;background:var(--grn-soft);color:#0D7D58;border-radius:var(--r-sm);font-size:13px;font-weight:600}
+  .risk-info{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+  .risk-chip{font-size:11px;padding:4px 10px;border-radius:99px;display:flex;align-items:center;gap:5px;font-weight:700}
+  .rc-dot{width:7px;height:7px;border-radius:50%}
+  .file-label{display:flex;align-items:center;justify-content:center;gap:8px;padding:15px;border:1.5px dashed #C9CCD6;border-radius:var(--r-sm);cursor:pointer;color:var(--mut);font-size:14px;font-weight:600;background:var(--fill)}
+  .file-label.has{border-color:var(--grn);border-style:solid;color:#0D7D58;background:var(--grn-soft)}
+  #photo{display:none}
+  .confirm-box{display:flex;align-items:flex-start;gap:11px;padding:14px;background:var(--amb-soft);border-radius:var(--r-sm)}
+  .confirm-box input{position:absolute;opacity:0;width:22px;height:22px;margin:0;cursor:pointer}
+  .confirm-box .cbx{width:22px;height:22px;flex-shrink:0;margin-top:1px;border:2px solid #C99A3A;border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;transition:all .15s;position:relative}
+  .confirm-box .cbx svg{width:14px;height:14px;stroke:#fff;stroke-width:3.5;fill:none;opacity:0;transition:opacity .15s}
+  .confirm-box input:checked + .cbx{background:var(--amb);border-color:var(--amb)}
+  .confirm-box input:checked + .cbx svg{opacity:1}
+  .confirm-box input:focus-visible + .cbx{outline:2px solid var(--amb);outline-offset:2px}
+  .confirm-box label{font-size:13px;color:#8A5E05;margin:0;font-weight:700;cursor:pointer;flex:1}
+  .submit-btn{width:100%;padding:16px;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;border:none;border-radius:14px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;margin-top:4px;box-shadow:0 12px 26px -10px rgba(230,57,70,.55);transition:transform .12s}
+  .submit-btn:active{transform:scale(.985)}
+  .submit-btn:disabled{opacity:.55}
+  .success-screen{display:none;text-align:center;padding:36px 20px}
+  .success-icon{width:66px;height:66px;background:var(--grn-soft);color:var(--grn);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:27px}
+  .success-screen h2{font-size:21px;font-weight:800;color:var(--ink);margin-bottom:8px;letter-spacing:-.01em}
+  .success-screen p{font-size:14px;color:var(--mut);line-height:1.6;font-weight:500}
+  .success-id{display:inline-block;margin-top:12px;font-size:17px;font-weight:800;color:var(--ink);background:var(--fill);padding:11px 22px;border-radius:var(--r-sm);letter-spacing:.04em;font-variant-numeric:tabular-nums}
+  .queued-note{background:var(--amb-soft);color:#8A5E05;padding:11px 13px;border-radius:var(--r-sm);font-size:13px;margin-top:12px;display:none;font-weight:600}
+  .new-btn{margin-top:24px;padding:13px 30px;background:var(--ink);color:#fff;border:none;border-radius:var(--r-sm);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
+  /* ── STATUS ── */
+  .st-card{background:var(--card);border-radius:var(--r);padding:17px 18px;margin:12px 16px;box-shadow:var(--sh)}
+  .inc-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .idcode{font-size:12px;font-weight:800;color:var(--ink);background:var(--fill);padding:4px 10px;border-radius:8px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+  .status-pill{font-size:11px;font-weight:800;padding:5px 13px;border-radius:99px}
+  .s-aciq{background:var(--red-soft);color:#B02430}.s-icrada{background:var(--amb-soft);color:#9A6A06}.s-hell{background:var(--grn-soft);color:#0D7D58}
+  .inc-meta{font-size:13px;color:#4A4D56;line-height:1.7;font-weight:500}
+  .occ-msg{margin-top:10px;padding:11px 13px;background:var(--blu-soft);border-radius:var(--r-sm);font-size:13px;color:#2A56B5;font-weight:500}
+  .occ-msg .lbl{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;opacity:.75;display:block;margin-bottom:3px}
+  .empty{text-align:center;padding:54px 20px;color:var(--mut);font-weight:500}.empty .ico{font-size:42px;margin-bottom:12px;opacity:.7}
+  .wide-btn{margin:12px 16px;width:calc(100% - 32px);padding:13px;background:var(--ink);color:#fff;border:none;border-radius:var(--r-sm);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
+  /* ── PARK ── */
+  .park-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;padding:0 16px}
+  .depo-card{background:var(--card);border-radius:var(--r);padding:19px;box-shadow:var(--sh);position:relative;overflow:hidden}
+  .depo-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--red),var(--red2))}
+  .depo-card.elek::before{background:linear-gradient(90deg,var(--grn),#2BC78F)}
+  .depo-card h3{font-size:17px;font-weight:800;color:var(--ink);margin-bottom:7px;letter-spacing:-.01em}
+  .fleet-tag{display:inline-block;font-size:11px;font-weight:800;padding:4px 11px;border-radius:99px;background:var(--fill);color:#4A4D56;margin-bottom:11px}
+  .fleet-tag.elek{background:var(--grn-soft);color:#0D7D58}
+  .depo-contact{margin-top:12px;font-size:13px;color:var(--blu);line-height:1.7;font-weight:600}
+  #park-map{height:380px;margin:14px 16px;border-radius:var(--r);box-shadow:var(--sh)}
+  /* ── MARŞRUTLAR ── */
+  .route-toolbar{padding:6px 16px 10px;display:flex;gap:8px;flex-wrap:wrap}
+  .fb{padding:7px 15px;border-radius:99px;border:none;background:var(--card);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:#4A4D56;box-shadow:var(--sh)}
+  .fb.active{background:var(--ink);color:#fff}
+  .fb.natamam-f.active{background:var(--vio)}.fb.dup-f.active{background:var(--amb)}
+  .route-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:9px;padding:0 16px}
+  .route-chip{background:var(--card);border:1.5px solid transparent;border-radius:var(--r-sm);padding:12px 6px;text-align:center;cursor:pointer;font-family:inherit;box-shadow:var(--sh);transition:transform .12s}
+  .route-chip:active{transform:scale(.96)}
+  .route-chip.sel{border-color:var(--red)}
+  .route-chip .rn{font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+  .route-chip .rd{font-size:10.5px;color:var(--mut);margin-top:4px;font-weight:700}
+  #routes-map{height:380px;margin:14px 16px;border-radius:var(--r);box-shadow:var(--sh);display:none}
+  .route-detail{margin:0 16px;display:none}
+  /* ── OCC ── */
+  .auth-wrap{display:flex;align-items:center;justify-content:center;padding:40px 20px}
+  .auth-card{background:var(--card);border-radius:20px;padding:32px;width:100%;max-width:420px;box-shadow:var(--sh-lg)}
+  .auth-card img{height:30px;display:block;margin:0 auto 16px}
+  .auth-card h2{text-align:center;font-size:19px;font-weight:800;color:var(--ink);margin-bottom:4px;letter-spacing:-.01em}
+  .auth-card p{text-align:center;font-size:13px;color:var(--mut);margin-bottom:24px;font-weight:500}
+  .auth-tabs{display:flex;background:var(--fill);border-radius:var(--r-sm);margin-bottom:20px;padding:4px;gap:4px}
+  .auth-tab{flex:1;padding:9px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;border:none;border-radius:9px;background:transparent;color:var(--mut)}
+  .auth-tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(16,19,26,.12)}
+  .auth-btn{width:100%;padding:13px;background:linear-gradient(135deg,var(--red),var(--red2));color:#fff;border:none;border-radius:var(--r-sm);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;margin-top:4px;box-shadow:0 10px 22px -10px rgba(230,57,70,.55)}
+  .occ-panel{display:none}
+  .occ-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;flex-wrap:wrap;gap:8px}
+  .occ-head .left{font-size:13px;color:#4A4D56;font-weight:600}
+  .role-badge{font-size:11px;font-weight:800;padding:4px 11px;border-radius:99px;background:var(--ink);color:#fff;margin-right:6px}
+  .hbtn{padding:8px 15px;border:none;border-radius:99px;background:var(--card);color:var(--txt);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;margin-left:6px;box-shadow:var(--sh)}
+  .subtabs{display:flex;gap:6px;padding:0 16px 4px;flex-wrap:wrap}
+  .subtab{padding:8px 17px;border:none;border-radius:99px;background:var(--card);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--mut);box-shadow:var(--sh)}
+  .subtab.active{background:var(--ink);color:#fff}
+  .subview{display:none}.subview.active{display:block}
+  .toolbar{padding:12px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .srch{margin-left:auto;padding:9px 14px;border:1.5px solid transparent;border-radius:99px;font-size:13px;font-family:inherit;font-weight:500;width:210px;background:var(--card);box-shadow:var(--sh)}
+  .srch:focus{outline:none;border-color:var(--red)}
+  .exp-btn{padding:8px 14px;border:none;background:var(--grn-soft);color:#0D7D58;border-radius:99px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  .tbl-wrap{margin:0 16px 20px;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:980px}
+  thead tr{background:transparent}
+  th{text-align:left;padding:13px 12px;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;border-bottom:1.5px solid var(--line);white-space:nowrap}
+  td{padding:12px;border-bottom:1px solid var(--line);color:var(--txt);vertical-align:middle;font-weight:500}
+  tr:last-child td{border-bottom:none}tbody tr:hover td{background:#FAFAFC}
+  .badge{display:inline-block;padding:4px 11px;border-radius:99px;font-size:11px;font-weight:800;white-space:nowrap}
+  .ti{background:var(--blu-soft);color:#2A56B5}.tn{background:var(--amb-soft);color:#9A6A06}.tq{background:var(--red-soft);color:#B02430}.ts{background:var(--grn-soft);color:#0D7D58}
+  .tag{font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:99px}
+  .tag-natamam{color:#6D3AD9;background:var(--vio-soft)}.tag-dup{color:#9A6A06;background:var(--amb-soft)}
+  .sla{font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}.sla-ok{color:var(--grn)}.sla-warn{color:var(--amb)}.sla-crit{color:var(--red)}
+  .det-btn{padding:7px 14px;border-radius:99px;border:none;background:var(--ink);color:#fff;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer}
+  .loading-st{text-align:center;padding:40px;color:var(--mut);font-size:14px;font-weight:600}
+  #occ-map{height:520px;margin:0 16px 20px;border-radius:var(--r);box-shadow:var(--sh)}
+  .map-controls{padding:10px 16px;display:flex;gap:8px;align-items:center}
+  .map-controls span{font-size:12px;color:var(--mut);font-weight:500}
+  .analytics{padding:12px 16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chart-card{background:var(--card);border-radius:var(--r);padding:19px;box-shadow:var(--sh)}
+  .chart-card h3{font-size:12px;font-weight:800;color:var(--mut);margin-bottom:15px;text-transform:uppercase;letter-spacing:.08em}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13px}
+  .bar-label{width:125px;flex-shrink:0;color:#4A4D56;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600}
+  .bar-track{flex:1;background:var(--fill);border-radius:99px;height:22px}
+  .bar-fill{height:100%;border-radius:99px;background:var(--ink);min-width:8px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;color:#fff;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+  /* ── MODAL ── */
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(16,19,26,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:2000;padding:20px;overflow-y:auto}
+  .modal{background:var(--card);border-radius:20px;max-width:680px;margin:20px auto;box-shadow:var(--sh-lg)}
+  .modal-head{padding:19px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);border-radius:20px 20px 0 0;z-index:2}
+  .modal-head h3{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+  .modal-close{width:34px;height:34px;border:none;background:var(--fill);border-radius:99px;font-size:17px;cursor:pointer;color:#4A4D56}
+  .modal-body{padding:24px}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 20px;margin-bottom:6px}
+  .info-item{font-size:13px}
+  .info-item .k{color:var(--mut);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+  .info-item .v{color:var(--ink);font-weight:700}
+  .sec-title{font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.09em;margin:20px 0 12px;padding-top:18px;border-top:1px solid var(--line)}
+  .occ-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.occ-grid .full{grid-column:1/-1}
+  .save-btn{width:100%;padding:13px;background:var(--grn);color:#fff;border:none;border-radius:var(--r-sm);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;margin-top:16px;box-shadow:0 10px 22px -10px rgba(22,165,118,.5)}
+  .save-btn:disabled{opacity:.55}
+  .msg-btn{width:100%;padding:12px;background:var(--blu);color:#fff;border:none;border-radius:var(--r-sm);font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;margin-top:10px}
+  .photo-link{display:inline-block;margin-top:8px;color:var(--blu);font-size:13px;font-weight:700}
+  .audit-item{font-size:12px;padding:10px 13px;background:var(--fill);border-radius:10px;margin-bottom:6px}
+  .audit-item .au-top{display:flex;justify-content:space-between;margin-bottom:2px}
+  .au-user{font-weight:800;color:var(--ink)}.au-time{color:var(--mut);font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}
+  .au-action{color:#4A4D56;font-weight:600}.au-change{color:#4A4D56;margin-top:3px;font-size:11px}
+  .ro-note{font-size:12px;color:var(--mut);font-style:italic;margin-top:8px}
+  /* ── MOBİL: alt naviqasiya ── */
+  @media(max-width:768px){
+    .stats-row{grid-template-columns:repeat(2,1fr)}
+    .analytics{grid-template-columns:1fr}
+    .info-grid,.occ-grid{grid-template-columns:1fr}
+    .modal{margin:0}
+    .modal-bg{padding:12px}
+    .srch{width:100%;margin-left:0}
+    #occ-map{height:400px}
+    .header{padding:11px 16px}
+    .header .htitle{font-size:11px}
+    .view{padding-bottom:96px}
+    .nav{position:fixed;top:auto;bottom:0;left:0;right:0;background:rgba(255,255,255,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(16,19,26,.07);padding:8px 6px calc(8px + env(safe-area-inset-bottom));gap:0;justify-content:space-around;overflow:visible;z-index:1200}
+    .nav-btn{flex-direction:column;gap:3px;padding:5px 8px;font-size:10px;font-weight:700;border-radius:12px;flex:1;min-width:0}
+    .nav-btn .ni,.nav-btn .ni svg{width:21px;height:21px}
+    .nav-btn .nl{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    .nav-btn.active{background:transparent;color:var(--red);box-shadow:none}
+    .nav-btn.active .ni{filter:drop-shadow(0 3px 6px rgba(230,57,70,.35))}
+  }
+</style>
+</head>
+<body>
+<script>var SCRIPT_URL="https://script.google.com/macros/s/AKfycby6hN1kceOdPSuyb6VQ4GgKxRDYy2cooBXogrIpE6Bcux7Eep5do1M0PuaJ-mx5dNtO/exec";</script>
+
+<div class="header">
+  <img class="logo" src="logo.png" alt="BakuBus">
+  <span class="htitle">Hadisə İdarəetmə Sistemi</span>
+</div>
+<div class="nav" id="nav">
+  <button class="nav-btn active" data-v="home" onclick="go('home')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V21h14V9.8"/></svg></span><span class="nl">Ana səhifə</span></button>
+  <button class="nav-btn" data-v="bildir" onclick="go('bildir')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 9.5v4.5"/><path d="M12 16.8v.2"/></svg></span><span class="nl">Bildir</span></button>
+  <button class="nav-btn" data-v="status" onclick="go('status')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="nl">Statusum</span></button>
+  <button class="nav-btn" data-v="park" onclick="go('park')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="13.5" rx="3"/><path d="M4 10.5h16"/><path d="M7.5 20h.2M16.3 20h.2"/><path d="M6 16.5v2M18 16.5v2"/></svg></span><span class="nl">Park</span></button>
+  <button class="nav-btn" data-v="routes" onclick="go('routes')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="nl">Marşrutlar</span></button>
+  <button class="nav-btn" data-v="occ" onclick="go('occ')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 5.8v5.4c0 4.4 2.9 7.8 7 9.8 4.1-2 7-5.4 7-9.8V5.8L12 3z"/></svg></span><span class="nl">OCC</span></button>
+</div>
+<div class="offline-bar" id="offline-bar">⚠ Oflayn rejim — bildiriş telefonda saxlanılacaq</div>
+
+<!-- ════ ANA SƏHİFƏ ════ -->
+<div class="view active" id="view-home">
+  <div class="home-hero">
+    <h2>BakuBus Hadisə Sistemi</h2>
+    <p>Hadisə bildirin, statusu izləyin, parkı və marşrutları araşdırın. OCC komandası bildirişləri real vaxtda emal edir.</p>
+  </div>
+  <div class="quick-grid">
+    <button class="quick-btn" onclick="go('bildir')"><span class="qi qi-red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 2.8 19.5h18.4L12 3.5z"/><path d="M12 9.5v4.5"/><path d="M12 16.8v.2"/></svg></span><span class="ql">Hadisə bildir</span></button>
+    <button class="quick-btn" onclick="go('status')"><span class="qi qi-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg></span><span class="ql">Bildirişlərim</span></button>
+    <button class="quick-btn" onclick="go('park')"><span class="qi qi-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="13.5" rx="3"/><path d="M4 10.5h16"/><path d="M7.5 20h.2M16.3 20h.2"/><path d="M6 16.5v2M18 16.5v2"/></svg></span><span class="ql">Avtobus parkı</span></button>
+    <button class="quick-btn" onclick="go('routes')"><span class="qi qi-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="ql">Marşrutlar</span></button>
+  </div>
+  <div class="stats-row s4">
+    <div class="sc"><div class="sn" id="h-total">—</div><div class="sl">Cəmi hadisə</div></div>
+    <div class="sc"><div class="sn aciq" id="h-aciq">—</div><div class="sl">Açıq</div></div>
+    <div class="sc"><div class="sn icrada" id="h-icrada">—</div><div class="sl">İcrada</div></div>
+    <div class="sc"><div class="sn hell" id="h-hell">—</div><div class="sl">Həll edildi</div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📞 Faydalı əlaqələr</div>
+    <div class="depo-stat"><span>Təcili yardım</span><b>103</b></div>
+    <div class="depo-stat"><span>Polis (DYP)</span><b>102</b></div>
+    <div class="depo-stat"><span>Depo 1 — Rauf İbrahimov</span><b>050 372 50 00</b></div>
+    <div class="depo-stat"><span>Depo 2 — Pərviz Salmanov</span><b>077 250 01 64</b></div>
+    <div class="depo-stat"><span>Depo 3 — İlham Həbibov</span><b>077 471 00 88</b></div>
+    <div class="depo-stat"><span>Depo 5 — Səbuhi Əsədzadə</span><b>077 250 00 34</b></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📖 Qəza zamanı nə etməli</div>
+    <div style="font-size:14px;color:#444;line-height:2">
+      1. Sakitliyi qoruyun, avtobusu təhlükəsiz yerdə saxlayın<br>
+      2. Xəsarət varsa dərhal <b>103</b>-ə zəng edin<br>
+      3. Qəzadırsa <b>102</b> (DYP) çağırın, hadisə yerini tərk etməyin<br>
+      4. Mümkünsə foto/video çəkin<br>
+      5. Bu sistemdən <b>“Hadisə bildir”</b> bölməsi ilə bildiriş göndərin<br>
+      6. Depo rəhbərinizə məlumat verin
+    </div>
+  </div>
+</div>
+
+<!-- ════ HADİSƏ BİLDİR ════ -->
+<div class="view" id="view-bildir">
+  <div id="form-section">
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+      <div class="progress-text" id="prog-text">0% dolu</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Əsas məlumat</div>
+      <div class="fg">
+        <label class="req">Depo</label>
+        <select id="depo" onchange="onDepoChange()">
+          <option value="">Seçin...</option>
+          <option>Depo 1</option><option>Depo 2</option><option>Depo 3</option><option>Depo 4</option>
+          <option>Depo 5</option><option>Gəncə Deposu</option><option>Xankəndi Deposu</option>
+        </select>
+      </div>
+      <div class="fg"><label class="req">Sürücü ID</label><input type="text" id="driver_id" placeholder="məs. SR-0042" oninput="updateProgress()"></div>
+      <div class="row">
+        <div class="fg">
+          <label class="req">Marşrut</label>
+          <select id="route_select" style="display:none" onchange="onRouteChange();updateProgress()"><option value="">Əvvəlcə depo seçin</option></select>
+          <input type="text" id="route_manual" style="display:none" placeholder="məs. 28" oninput="updateProgress()">
+          <div class="hint" id="route-hint" style="display:none">Əvvəlcə depo seçin</div>
+        </div>
+        <div class="fg"><label class="req">Avtobus №</label><input type="text" id="bus_no" placeholder="məs. 445" oninput="updateProgress()"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Hadisə tipi</div>
+      <div class="tip-grid">
+        <button class="tip-btn tip-interval" onclick="selectTip('Interval pozuntusu',this)"><span class="icon">🕐</span><span class="lbl">Interval pozuntusu</span></button>
+        <button class="tip-btn tip-nasazliq" onclick="selectTip('Avtobus nasazlığı',this)"><span class="icon">🔧</span><span class="lbl">Avtobus nasazlığı</span></button>
+        <button class="tip-btn tip-qeza" onclick="selectTip('Qəza / hadisə',this)"><span class="icon">⚠️</span><span class="lbl">Qəza / hadisə</span></button>
+        <button class="tip-btn tip-sernishin" onclick="selectTip('Sərnişin şikayəti',this)"><span class="icon">👤</span><span class="lbl">Sərnişin şikayəti</span></button>
+      </div>
+    </div>
+    <div class="accident-section" id="accident-section">
+      <div class="card">
+        <div class="card-title">Hadisənin baş vermə vaxtı</div>
+        <div class="row">
+          <div class="fg"><label class="req">Tarix</label><input type="date" id="incident_date" onchange="updateProgress()"></div>
+          <div class="fg"><label class="req">Saat</label><input type="time" id="incident_time" onchange="updateProgress()"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Hadisə yeri (GPS)</div>
+        <button class="gps-btn" id="gps-btn" onclick="findLocation()">📍 Avtomatik tap</button>
+        <div id="drv-map"></div>
+        <div class="hint" id="map-hint" style="display:none">Nöqtə dəqiq deyilsə, xəritədə işarəni sürüşdürün</div>
+        <div class="stop-box" id="stop-box"></div>
+        <div class="route-ok" id="route-ok"></div>
+        <div class="route-warn" id="route-warn"></div>
+        <div class="fg" style="margin:14px 0 0">
+          <label>Ünvan</label>
+          <input type="text" id="location_address" placeholder="GPS tapdıqda avtomatik dolacaq" oninput="updateProgress()">
+          <div class="hint">Avtomatik dolur — lazım olsa düzəldin</div>
+        </div>
+        <div class="fg" style="margin-bottom:0">
+          <label class="req">Yer tipi</label>
+          <select id="location_type" onchange="updateProgress()">
+            <option value="">Seçin...</option>
+            <option>Küçə / prospekt</option><option>Dayanacaq</option><option>Son dayanacaq</option>
+            <option>Avtobus zolağı</option><option>Zolaqdan kənar</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Hadisə təfərrüatı</div>
+        <div class="fg">
+          <label class="req">Hadisə növü</label>
+          <select id="incident_category" onchange="suggestRisk();updateProgress()">
+            <option value="">Seçin...</option>
+            <option>Qəza (toqquşma)</option><option>Sərnişin xəsarəti</option><option>Güzgü zədəsi</option>
+            <option>Şüşə zədəsi</option><option>Dayanacaqda hadisə</option><option>Avtobus zolağında hadisə</option>
+            <option>Qarşı tərəfin yayınması</option><option>Digər</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label class="req">Risk / Rəng kodu</label>
+          <select id="risk_color" onchange="updateProgress()">
+            <option value="">Seçin...</option>
+            <option>Yaşıl</option><option>Sarı</option><option>Narıncı</option><option>Qırmızı</option><option>Qara</option>
+          </select>
+          <div class="risk-info">
+            <span class="risk-chip" style="background:#E1F5EE;color:#085041"><span class="rc-dot" style="background:#1D9E75"></span>Yaşıl: cüzi</span>
+            <span class="risk-chip" style="background:#FEF9C3;color:#713F12"><span class="rc-dot" style="background:#EAB308"></span>Sarı: yüngül</span>
+            <span class="risk-chip" style="background:#FFEDD5;color:#7C2D12"><span class="rc-dot" style="background:#F97316"></span>Narıncı: orta</span>
+            <span class="risk-chip" style="background:#FCEBEB;color:#501313"><span class="rc-dot" style="background:#e63946"></span>Qırmızı: ağır</span>
+            <span class="risk-chip" style="background:#E5E5E5;color:#1a1a1a"><span class="rc-dot" style="background:#1a1a1a"></span>Qara: kritik</span>
+          </div>
+        </div>
+        <div class="fg">
+          <label class="req">Xəsarət var?</label>
+          <div class="seg">
+            <button class="seg-btn" onclick="selectSeg('injury','Bəli',this)">Bəli</button>
+            <button class="seg-btn" onclick="selectSeg('injury','Xeyr',this)">Xeyr</button>
+            <button class="seg-btn" onclick="selectSeg('injury','Məlum deyil',this)">Məlum deyil</button>
+          </div>
+        </div>
+        <div class="fg" style="margin-bottom:0">
+          <label class="req">102 / 103 / Sığorta</label>
+          <select id="emergency_insurance" onchange="updateProgress()">
+            <option value="">Seçin...</option>
+            <option>Heç biri çağırılmayıb</option>
+            <option>102 çağırıldı</option>
+            <option>103 çağırıldı</option>
+            <option>102 və 103 çağırıldı</option>
+            <option>Sığortaya məlumat verildi</option>
+            <option>102 çağırıldı və sığortaya məlumat verildi</option>
+            <option>102 və 103 çağırıldı, sığortaya məlumat verildi</option>
+            <option>Məlum deyil</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Avtobusun vəziyyəti</div>
+        <div class="fg">
+          <label class="req">Avtobus statusu</label>
+          <select id="bus_status" onchange="toggleRemoval();updateProgress()">
+            <option value="">Seçin...</option>
+            <option>Xəttə davam edir</option><option>Depoya qayıdır</option>
+            <option>Xəttdən çıxarılıb</option><option>DYP/sığorta gözləyir</option>
+          </select>
+        </div>
+        <div class="fg" id="removal-fg" style="display:none;margin-bottom:0">
+          <label>Xəttdən çıxma saatı</label><input type="time" id="removal_time">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Sübut və məsuliyyət</div>
+        <div class="fg">
+          <label class="req">Foto/video var?</label>
+          <div class="seg">
+            <button class="seg-btn" onclick="selectSeg('photo_video','Bəli',this);togglePhoto()">Bəli</button>
+            <button class="seg-btn" onclick="selectSeg('photo_video','Xeyr (sübut yoxdur)',this);togglePhoto()">Xeyr</button>
+          </div>
+        </div>
+        <div class="fg" id="photo-fg" style="display:none">
+          <label>Foto/video yüklə</label>
+          <label class="file-label" id="file-label" for="photo"><span id="file-text">📎 Fayl seç</span></label>
+          <input type="file" id="photo" accept="image/*,video/*" onchange="onFileSelect()">
+          <div class="hint">Hər hadisənin sübutu Drive-da öz qovluğuna düşür.</div>
+        </div>
+        <div class="fg" style="margin-bottom:0">
+          <label class="req">İlkin məsuliyyət</label>
+          <select id="initial_liability" onchange="updateProgress()">
+            <option value="">Seçin...</option>
+            <option>Qarşı tərəf</option><option>Sürücü</option><option>DYP müəyyən edəcək</option><option>Məlum deyil</option>
+          </select>
+          <div class="hint">İlkin göstərici — yekun hüquqi qərar deyil</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Əlavə qeyd</div>
+      <textarea id="note" placeholder="Qısa əlavə məlumat (istəyə bağlı)..."></textarea>
+    </div>
+    <div class="card" id="confirm-card" style="display:none">
+      <label class="confirm-box" for="driver_confirmed">
+        <input type="checkbox" id="driver_confirmed" onchange="updateProgress()">
+        <span class="cbx"><svg viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg></span>
+        <span style="font-size:13px;color:#8A5E05;font-weight:700">Daxil etdiyim məlumatların doğru olduğunu təsdiq edirəm.</span>
+      </label>
+    </div>
+    <div style="margin:0 16px">
+      <div class="err" id="err"></div>
+      <button class="submit-btn" id="sbtn" onclick="submitIncident()">Bildir →</button>
+    </div>
+  </div>
+  <div class="card success-screen" id="success-screen">
+    <div class="success-icon">✓</div>
+    <h2>Bildiriş göndərildi</h2>
+    <p>Hadisə nömrəsi:</p>
+    <div class="success-id" id="success-id">INC-...</div>
+    <div class="queued-note" id="queued-note">⚠ Oflayn idin — bildiriş telefonda saxlandı, internet qayıdanda avtomatik göndəriləcək.</div>
+    <p style="margin-top:14px"><a href="#" onclick="go('status');return false;" style="color:#185FA5">📋 Bildirişlərimin statusuna bax</a></p>
+    <button class="new-btn" onclick="resetForm()">Yeni bildiriş</button>
+  </div>
+</div>
+
+<!-- ════ BİLDİRİŞLƏRİM ════ -->
+<div class="view" id="view-status">
+  <button class="wide-btn" onclick="statusLoad()">↻ Yenilə</button>
+  <div id="status-list"><div class="empty"><div class="ico">📋</div>Yüklənir...</div></div>
+</div>
+
+<!-- ════ AVTOBUS PARKI ════ -->
+<div class="view" id="view-park">
+  <div class="stats-row s4" id="park-stats"></div>
+  <div id="park-map"></div>
+  <div class="park-grid" id="park-grid"></div>
+</div>
+
+<!-- ════ MARŞRUTLAR ════ -->
+<div class="view" id="view-routes">
+  <div class="route-toolbar" id="route-depo-filter"></div>
+  <div class="route-grid" id="route-grid"></div>
+  <div class="route-detail" id="route-detail"></div>
+  <div id="routes-map"></div>
+</div>
+
+<!-- ════ OCC PANEL ════ -->
+<div class="view" id="view-occ">
+  <div class="auth-wrap" id="auth-wrap">
+    <div class="auth-card">
+      <img src="logo.png" alt="BakuBus">
+      <h2>OCC Panel</h2><p>İdarəetmə girişi</p>
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuth('login',this)">Giriş</button>
+        <button class="auth-tab" onclick="switchAuth('register',this)">Qeydiyyat</button>
+      </div>
+      <div id="login-form">
+        <div class="err" id="lerr"></div>
+        <div class="fg"><label>İstifadəçi adı</label><input type="text" id="lu"></div>
+        <div class="fg"><label>Şifrə</label><input type="password" id="lp" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <button class="auth-btn" onclick="doLogin()">Daxil ol</button>
+      </div>
+      <div id="register-form" style="display:none">
+        <div class="err" id="rerr"></div><div class="ok" id="rok"></div>
+        <div class="fg"><label>Ad Soyad</label><input type="text" id="ra"></div>
+        <div class="fg"><label>İstifadəçi adı</label><input type="text" id="ru" placeholder="kiçik hərflə, boşluqsuz"></div>
+        <div class="fg"><label>Rol</label>
+          <select id="rrol" onchange="toggleDepoField()">
+            <option value="">Seçin...</option><option value="occ">OCC / İzləmə Mərkəzi</option>
+            <option value="tehlukesizlik">Təhlükəsizlik</option><option value="depo">Depo</option>
+            <option value="hr">HR / Legal</option><option value="admin">Admin / IT</option>
+          </select>
+        </div>
+        <div class="fg" id="depo-field" style="display:none"><label>Depo</label>
+          <select id="rdepo"><option value="">Seçin...</option>
+            <option>Depo 1</option><option>Depo 2</option><option>Depo 3</option><option>Depo 4</option>
+            <option>Depo 5</option><option>Gəncə Deposu</option><option>Xankəndi Deposu</option>
+          </select>
+        </div>
+        <div class="fg"><label>Şifrə</label><input type="password" id="rp" placeholder="ən azı 4 simvol"></div>
+        <button class="auth-btn" onclick="doRegister()">Qeydiyyatdan keç</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="occ-panel" id="occ-panel">
+    <div class="occ-head">
+      <div class="left"><span class="role-badge" id="role-badge"></span><span id="huser"></span> · <span id="lupdate" style="color:#999;font-size:12px">—</span></div>
+      <div><button class="hbtn" onclick="occYukle()">↻ Yenilə</button><button class="hbtn" onclick="cixis()">Çıxış</button></div>
+    </div>
+    <div class="stats-row">
+      <div class="sc"><div class="sn" id="st0">—</div><div class="sl">Cəmi hadisə</div></div>
+      <div class="sc"><div class="sn aciq" id="st1">—</div><div class="sl">Açıq</div></div>
+      <div class="sc"><div class="sn icrada" id="st2">—</div><div class="sl">İcrada</div></div>
+      <div class="sc"><div class="sn hell" id="st3">—</div><div class="sl">Həll edildi</div></div>
+      <div class="sc"><div class="sn natamam" id="st4">—</div><div class="sl">Natamam</div></div>
+    </div>
+    <div class="subtabs">
+      <button class="subtab active" onclick="switchSub('tbl',this)">📋 Cədvəl</button>
+      <button class="subtab" onclick="switchSub('map',this)">🗺️ Xəritə</button>
+      <button class="subtab" onclick="switchSub('an',this)">📊 Analitika</button>
+    </div>
+    <div class="subview active" id="sub-tbl">
+      <div class="toolbar">
+        <button class="fb active" onclick="setOccFilter('tip','',this)">Hamısı</button>
+        <button class="fb" onclick="setOccFilter('tip','Interval pozuntusu',this)">Interval</button>
+        <button class="fb" onclick="setOccFilter('tip','Avtobus nasazlığı',this)">Nasazlıq</button>
+        <button class="fb" onclick="setOccFilter('tip','Qəza / hadisə',this)">Qəza</button>
+        <button class="fb" onclick="setOccFilter('tip','Sərnişin şikayəti',this)">Şikayət</button>
+        <button class="fb natamam-f" onclick="setOccFilter('natamam','Bəli',this)">⚠ Natamam</button>
+        <button class="fb dup-f" onclick="setOccFilter('dup','Bəli',this)">⧉ Dublikat</button>
+        <input type="text" class="srch" id="srch" placeholder="🔍 ID, sürücü, marşrut..." oninput="occRender()">
+        <button class="exp-btn" onclick="exportCSV()">⬇ Excel</button>
+        <button class="exp-btn" onclick="window.print()">⬇ PDF</button>
+      </div>
+      <div class="tbl-wrap">
+        <div class="loading-st" id="ldiv">Məlumatlar yüklənir...</div>
+        <table id="mtbl" style="display:none">
+          <thead><tr>
+            <th>ID</th><th>Açıq müddət</th><th>Depo</th><th>Sürücü</th><th>Xətt/Avtobus</th>
+            <th>Tip</th><th>Risk</th><th>Status</th><th></th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="empdiv" style="display:none"><div class="ico">📋</div>Hadisə tapılmadı</div>
+      </div>
+    </div>
+    <div class="subview" id="sub-map">
+      <div class="map-controls">
+        <button class="fb" id="heat-btn" onclick="toggleHeat()">🔥 İstilik xəritəsi</button>
+        <span style="font-size:12px;color:#888">Nöqtələr rəng koduna görə. Klikləyin → detal.</span>
+      </div>
+      <div id="occ-map"></div>
+    </div>
+    <div class="subview" id="sub-an">
+      <div class="analytics">
+        <div class="chart-card"><h3>Hadisə tipi üzrə</h3><div id="ch-type"></div></div>
+        <div class="chart-card"><h3>Risk üzrə</h3><div id="ch-risk"></div></div>
+        <div class="chart-card"><h3>Depo üzrə</h3><div id="ch-depo"></div></div>
+        <div class="chart-card"><h3>Saat üzrə</h3><div id="ch-hour"></div></div>
+        <div class="chart-card"><h3>Ən çox hadisə olan marşrutlar</h3><div id="ch-route"></div></div>
+        <div class="chart-card"><h3>Hadisə növü (qəza)</h3><div id="ch-cat"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-bg">
+  <div class="modal">
+    <div class="modal-head"><h3 id="m-title">Hadisə</h3><button class="modal-close" onclick="closeModal()">×</button></div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+<script src="data.js"></script>
+<script>
+// ════ ÜMUMİ ════
+var SU=(typeof SCRIPT_URL!=='undefined')?SCRIPT_URL:"";
+function fmtDT(iso){if(!iso)return '';var m=iso.toString().match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);return m?m[3]+'.'+m[2]+'.'+m[1]+' '+m[4]+':'+m[5]:iso;}
+function fmtDate(iso){if(!iso)return '';var m=iso.toString().match(/(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'.'+m[2]+'.'+m[1]:iso;}
+function fmtTimeS(iso){if(!iso)return '';var m=iso.toString().match(/(\d{2}):(\d{2})/);return m?m[1]+':'+m[2]:iso;}
+function parseISO(iso){if(!iso)return null;var t=new Date(iso.toString().replace(' ','T')).getTime();return isNaN(t)?null:t;}
+function esc(s){return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function apiPost(p,cb){
+  if(!SU||SU==="BURAYA_APPS_SCRIPT_URL_YAZIN"){alert("Script URL qeyd olunmayıb!");return;}
+  fetch(SU,{method:"POST",body:JSON.stringify(p)}).then(function(r){return r.json();}).then(cb).catch(function(){alert("Şəbəkə xətası.");});
+}
+var RISK_HEX={'Yaşıl':'#1D9E75','Sarı':'#EAB308','Narıncı':'#F97316','Qırmızı':'#e63946','Qara':'#1a1a1a'};
+var TC={'Interval pozuntusu':'ti','Avtobus nasazlığı':'tn','Qəza / hadisə':'tq','Sərnişin şikayəti':'ts'};
+
+// ════ NAVİQASİYA ════
+function go(v){
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.toggle('active',b.dataset.v===v);});
+  document.querySelectorAll('.view').forEach(function(x){x.classList.remove('active');});
+  document.getElementById('view-'+v).classList.add('active');
+  location.hash=v;
+  if(v==='home') homeLoad();
+  if(v==='status') statusLoad();
+  if(v==='park') parkInit();
+  if(v==='routes') routesInit();
+  if(v==='occ'){ if(occMap) setTimeout(function(){occMap.invalidateSize();},200); }
+  window.scrollTo(0,0);
+}
+// PWA + offline
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
+function setOffline(){ document.getElementById('offline-bar').classList.toggle('show', !navigator.onLine); }
+window.addEventListener('online', function(){ setOffline(); flushQueue(); });
+window.addEventListener('offline', setOffline);
+setOffline();
+
+// ════ ANA SƏHİFƏ ════
+var homeLoaded=false;
+function homeLoad(){
+  if(!SU||SU==="BURAYA_APPS_SCRIPT_URL_YAZIN")return;
+  fetch(SU+"?action=getIncidents").then(function(r){return r.json();}).then(function(d){
+    if(!d.success)return;
+    var a=d.incidents;
+    document.getElementById('h-total').textContent=a.length;
+    document.getElementById('h-aciq').textContent=a.filter(function(i){return i.status==='Açıq';}).length;
+    document.getElementById('h-icrada').textContent=a.filter(function(i){return i.status==='İcrada';}).length;
+    document.getElementById('h-hell').textContent=a.filter(function(i){return i.status==='Həll edildi';}).length;
+  }).catch(function(){});
+}
+
+// ════ SÜRÜCÜ FORMASI ════
+var tip="", seg={injury:"",photo_video:""};
+var gps={lat:null,lon:null}, nearest=null, routeMatch="", drvMap=null, drvMarker=null, photoData=null;
+
+function onDepoChange(){
+  var depo=document.getElementById('depo').value;
+  var sel=document.getElementById('route_select'), man=document.getElementById('route_manual');
+  if(depo==="Gəncə Deposu"||depo==="Xankəndi Deposu"){
+    sel.style.display='none'; man.style.display='block'; man.value='';
+  } else if(DEPO_ROUTES[depo]){
+    man.style.display='none'; sel.style.display='block';
+    sel.innerHTML='<option value="">Seçin...</option>'+DEPO_ROUTES[depo].map(function(r){return '<option>'+r+'</option>';}).join('');
+  } else { sel.style.display='none'; man.style.display='none'; }
+  updateProgress();
+}
+function getRoute(){
+  var sel=document.getElementById('route_select'), man=document.getElementById('route_manual');
+  return man.style.display!=='none' ? man.value.trim() : sel.value;
+}
+function onRouteChange(){ if(gps.lat) checkRoute(); }
+function selectTip(t,btn){
+  document.querySelectorAll('.tip-btn').forEach(function(b){b.classList.remove('sel');});
+  btn.classList.add('sel'); tip=t;
+  var acc=(t==='Qəza / hadisə');
+  document.getElementById('accident-section').style.display=acc?'block':'none';
+  document.getElementById('confirm-card').style.display=acc?'block':'none';
+  updateProgress();
+}
+function selectSeg(f,v,btn){ btn.parentNode.querySelectorAll('.seg-btn').forEach(function(b){b.classList.remove('sel');}); btn.classList.add('sel'); seg[f]=v; updateProgress(); }
+function toggleRemoval(){ document.getElementById('removal-fg').style.display=(document.getElementById('bus_status').value==='Xəttdən çıxarılıb')?'block':'none'; }
+function togglePhoto(){ document.getElementById('photo-fg').style.display=(seg.photo_video==='Bəli')?'block':'none'; }
+function suggestRisk(){
+  var cat=document.getElementById('incident_category').value, rc=document.getElementById('risk_color');
+  if(rc.value) return;
+  if(cat==='Sərnişin xəsarəti') rc.value='Qırmızı';
+  else if(cat==='Qəza (toqquşma)') rc.value='Narıncı';
+  else if(cat==='Güzgü zədəsi'||cat==='Şüşə zədəsi') rc.value='Sarı';
+}
+function findLocation(){
+  if(!navigator.geolocation){ alert("Cihaz GPS dəstəkləmir."); return; }
+  var btn=document.getElementById('gps-btn'); btn.disabled=true; btn.textContent="📍 Axtarılır...";
+  navigator.geolocation.getCurrentPosition(function(pos){
+    gps.lat=+pos.coords.latitude.toFixed(6); gps.lon=+pos.coords.longitude.toFixed(6);
+    btn.disabled=false; btn.textContent="📍 Yenidən tap";
+    showDrvMap(); findNearest(); reverseGeocode(); checkRoute(); updateProgress();
+  }, function(){
+    btn.disabled=false; btn.textContent="📍 Avtomatik tap";
+    alert("GPS alınmadı. İcazə verin və ya əl ilə ünvan yazın.");
+  }, {enableHighAccuracy:true, timeout:10000});
+}
+function showDrvMap(){
+  var el=document.getElementById('drv-map'); el.style.display='block';
+  document.getElementById('map-hint').style.display='block';
+  if(!drvMap){
+    drvMap=L.map('drv-map').setView([gps.lat,gps.lon],16);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(drvMap);
+    drvMarker=L.marker([gps.lat,gps.lon],{draggable:true}).addTo(drvMap);
+    drvMarker.on('dragend',function(){ var p=drvMarker.getLatLng(); gps.lat=+p.lat.toFixed(6); gps.lon=+p.lng.toFixed(6); findNearest(); reverseGeocode(); checkRoute(); });
+  } else { drvMap.setView([gps.lat,gps.lon],16); drvMarker.setLatLng([gps.lat,gps.lon]); }
+  setTimeout(function(){ drvMap.invalidateSize(); },200);
+}
+function haversine(a,b,c,d){var R=6371,dLat=(c-a)*Math.PI/180,dLon=(d-b)*Math.PI/180,x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+function findNearest(){
+  if(!gps.lat) return;
+  var arr=STOPS.map(function(s){return [haversine(gps.lat,gps.lon,s[0],s[1]),s];}).sort(function(a,b){return a[0]-b[0];}).slice(0,3);
+  nearest={stop:arr[0][1], dist:arr[0][0], top3:arr.map(function(x){return x[1];})};
+  var box=document.getElementById('stop-box'); box.style.display='block';
+  box.innerHTML='Ən yaxın dayanacaq:<br><span class="sb-stop">'+nearest.stop[2]+'</span><br>'+(nearest.dist*1000).toFixed(0)+' m məsafədə';
+}
+function checkRoute(){
+  var r=getRoute();
+  var ok=document.getElementById('route-ok'), warn=document.getElementById('route-warn');
+  ok.style.display='none'; warn.style.display='none'; routeMatch="";
+  if(!r||!nearest) return;
+  var here={};
+  nearest.top3.forEach(function(s){ (STOP_ROUTES[s[3]]||[]).forEach(function(rt){here[rt]=1;}); });
+  if(here[r]){ routeMatch="Uyğun"; ok.style.display='block'; ok.textContent='✓ '+r+' nömrəli marşrut bu ərazidən keçir.'; }
+  else { routeMatch="Uyğun deyil"; warn.style.display='block'; warn.innerHTML='⚠ '+r+' marşrutu bu ərazidən keçmir. Marşrutu yoxlayın (yenə də göndərə bilərsiniz).'; }
+}
+function reverseGeocode(){
+  if(!gps.lat) return;
+  fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat='+gps.lat+'&lon='+gps.lon+'&zoom=18&accept-language=az')
+    .then(function(r){return r.json();})
+    .then(function(d){ if(d&&d.display_name){ document.getElementById('location_address').value=d.display_name; updateProgress(); } })
+    .catch(function(){});
+}
+function onFileSelect(){
+  var f=document.getElementById('photo').files[0];
+  if(!f) return;
+  if(f.size>10*1024*1024){ alert("Fayl çox böyükdür (maks 10MB)."); document.getElementById('photo').value=''; return; }
+  document.getElementById('file-label').classList.add('has');
+  document.getElementById('file-text').textContent='✓ '+f.name;
+  var reader=new FileReader();
+  reader.onload=function(){ photoData={data:reader.result.split(',')[1], filename:f.name, mimeType:f.type}; };
+  reader.readAsDataURL(f);
+}
+function updateProgress(){
+  function has(id){ var e=document.getElementById(id); return e&&e.value.trim(); }
+  var base=(has('depo')?1:0)+(has('driver_id')?1:0)+(has('bus_no')?1:0)+(getRoute()?1:0)+(tip?1:0);
+  var filled, total;
+  if(tip==='Qəza / hadisə'){
+    total=15;
+    filled=base+(has('incident_date')?1:0)+(has('incident_time')?1:0)+(has('location_type')?1:0)+
+      (has('incident_category')?1:0)+(has('risk_color')?1:0)+(seg.injury?1:0)+
+      (has('emergency_insurance')?1:0)+(has('bus_status')?1:0)+(seg.photo_video?1:0)+
+      (has('initial_liability')?1:0)+(document.getElementById('driver_confirmed').checked?1:0);
+  } else { total=5; filled=base; }
+  var pct=Math.min(100,Math.round(filled/total*100));
+  document.getElementById('prog').style.width=pct+'%';
+  document.getElementById('prog-text').textContent=pct+'% dolu';
+}
+function fval(id){var e=document.getElementById(id);return e?e.value.trim():"";}
+function buildPayload(){
+  var p={action:"addIncident",depo:fval('depo'),driver_id:fval('driver_id'),route:getRoute(),
+    bus_no:fval('bus_no'),incident_type:tip,note:fval('note'),
+    route_direction:(typeof ROUTE_DIR!=='undefined'&&ROUTE_DIR[getRoute()])||""};
+  if(tip==='Qəza / hadisə'){
+    p.incident_date=fval('incident_date'); p.incident_time=fval('incident_time');
+    p.location_type=fval('location_type'); p.location_address=fval('location_address');
+    p.incident_category=fval('incident_category'); p.risk_color=fval('risk_color');
+    p.injury=seg.injury; p.emergency_insurance=fval('emergency_insurance');
+    p.bus_status=fval('bus_status'); p.removal_time=fval('removal_time');
+    p.photo_video=seg.photo_video; p.initial_liability=fval('initial_liability');
+    p.driver_confirmed=document.getElementById('driver_confirmed').checked?"Bəli":"Xeyr";
+    p.lat=gps.lat||""; p.lon=gps.lon||"";
+    if(nearest){ p.nearest_stop_code=nearest.stop[3]; p.nearest_stop_name=nearest.stop[2]; }
+    p.route_match=routeMatch;
+  }
+  return p;
+}
+function validateForm(){
+  if(!fval('depo')||!fval('driver_id')||!getRoute()||!fval('bus_no')||!tip) return "Əsas sahələri doldurun.";
+  if(tip==='Qəza / hadisə'){
+    if(!fval('incident_date')||!fval('incident_time')) return "Hadisə tarix/saatını seçin.";
+    if(!fval('location_type')) return "Yer tipini seçin.";
+    if(!fval('incident_category')) return "Hadisə növünü seçin.";
+    if(!fval('risk_color')) return "Risk kodunu seçin.";
+    if(!seg.injury) return "Xəsarət vəziyyətini seçin.";
+    if(!fval('emergency_insurance')) return "102/103/sığorta seçin.";
+    if(!fval('bus_status')) return "Avtobus statusunu seçin.";
+    if(!seg.photo_video) return "Foto/video vəziyyətini seçin.";
+    if(!fval('initial_liability')) return "İlkin məsuliyyəti seçin.";
+    if(!document.getElementById('driver_confirmed').checked) return "Məlumatların doğruluğunu təsdiq edin.";
+  }
+  return null;
+}
+function submitIncident(){
+  var err=document.getElementById('err'); err.style.display='none';
+  var v=validateForm(); if(v){ err.textContent=v; err.style.display='block'; err.scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  if(SU==="BURAYA_APPS_SCRIPT_URL_YAZIN"){ alert("Script URL qeyd olunmayıb!"); return; }
+  var btn=document.getElementById('sbtn'); btn.disabled=true; btn.textContent="Göndərilir...";
+  var payload=buildPayload();
+  var photo=(seg.photo_video==='Bəli'&&photoData)?photoData:null;
+  if(!navigator.onLine){ queueAndShow(payload,photo); btn.disabled=false; btn.textContent="Bildir →"; return; }
+  sendFull(payload,photo).then(function(res){
+    if(res&&res.success){ saveMyId(res.id); showSuccess(res.id,false); }
+    else throw new Error();
+  }).catch(function(){ queueAndShow(payload,photo);
+  }).finally(function(){ btn.disabled=false; btn.textContent="Bildir →"; });
+}
+// Yeni axın: əvvəl hadisə → ID al → foto ID-li qovluğa
+function sendFull(payload,photo){
+  return fetch(SU,{method:"POST",body:JSON.stringify(payload)})
+    .then(function(r){return r.json();})
+    .then(function(res){
+      if(res&&res.success&&photo){
+        return fetch(SU,{method:"POST",body:JSON.stringify({action:"uploadPhoto",incident_id:res.id,data:photo.data,filename:photo.filename,mimeType:photo.mimeType})})
+          .then(function(r){return r.json();})
+          .then(function(){ return res; })
+          .catch(function(){ return res; });
+      }
+      return res;
+    });
+}
+function queueAndShow(payload,photo){
+  var q=JSON.parse(localStorage.getItem('bb_queue')||'[]');
+  q.push({payload:payload,photo:photo,ts:Date.now()});
+  localStorage.setItem('bb_queue',JSON.stringify(q));
+  showSuccess("(oflayn)",true);
+}
+function flushQueue(){
+  var q=JSON.parse(localStorage.getItem('bb_queue')||'[]');
+  if(!q.length||!navigator.onLine) return;
+  var remaining=[];
+  (function next(i){
+    if(i>=q.length){ localStorage.setItem('bb_queue',JSON.stringify(remaining)); return; }
+    sendFull(q[i].payload,q[i].photo).then(function(res){
+      if(res&&res.success){ saveMyId(res.id); } else { remaining.push(q[i]); }
+    }).catch(function(){ remaining.push(q[i]); }).finally(function(){ next(i+1); });
+  })(0);
+}
+function saveMyId(id){
+  if(!id||id.indexOf('INC')!==0) return;
+  var ids=JSON.parse(localStorage.getItem('bb_my_ids')||'[]');
+  if(ids.indexOf(id)===-1){ ids.unshift(id); localStorage.setItem('bb_my_ids',JSON.stringify(ids)); }
+}
+function showSuccess(id,queued){
+  document.getElementById('form-section').style.display='none';
+  document.getElementById('success-screen').style.display='block';
+  document.getElementById('success-id').textContent=queued?"Gözləyir...":id;
+  document.getElementById('queued-note').style.display=queued?'block':'none';
+  window.scrollTo(0,0);
+}
+function resetForm(){
+  ['depo','driver_id','route_manual','bus_no','note','incident_date','incident_time','location_type','location_address','incident_category','risk_color','emergency_insurance','bus_status','removal_time','initial_liability'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('route_select').style.display='none';document.getElementById('route_manual').style.display='none';
+  document.querySelectorAll('#view-bildir .tip-btn,#view-bildir .seg-btn').forEach(function(b){b.classList.remove('sel');});
+  document.getElementById('driver_confirmed').checked=false;
+  document.getElementById('file-label').classList.remove('has');document.getElementById('file-text').textContent='📎 Fayl seç';
+  document.getElementById('photo').value='';
+  tip="";seg={injury:"",photo_video:""};gps={lat:null,lon:null};nearest=null;routeMatch="";photoData=null;
+  document.getElementById('accident-section').style.display='none';
+  document.getElementById('confirm-card').style.display='none';
+  document.getElementById('drv-map').style.display='none';document.getElementById('stop-box').style.display='none';
+  document.getElementById('route-ok').style.display='none';document.getElementById('route-warn').style.display='none';
+  document.getElementById('form-section').style.display='block';
+  document.getElementById('success-screen').style.display='none';
+  updateProgress();window.scrollTo(0,0);
+}
+
+// ════ BİLDİRİŞLƏRİM ════
+function statusLoad(){
+  var ids=JSON.parse(localStorage.getItem('bb_my_ids')||'[]');
+  var list=document.getElementById('status-list');
+  if(!ids.length){ list.innerHTML='<div class="empty"><div class="ico">📋</div>Hələ bildirişiniz yoxdur.<br>Bu cihazdan göndərdiyiniz hadisələr burada görünəcək.</div>'; return; }
+  if(SU==="BURAYA_APPS_SCRIPT_URL_YAZIN"){ list.innerHTML='<div class="empty">Script URL qeyd olunmayıb.</div>'; return; }
+  list.innerHTML='<div class="empty"><div class="ico">⏳</div>Yüklənir...</div>';
+  fetch(SU+"?action=getStatus&ids="+encodeURIComponent(ids.join(',')))
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d.success||!d.incidents.length){ list.innerHTML='<div class="empty"><div class="ico">📋</div>Bildiriş tapılmadı.</div>'; return; }
+      var order={}; ids.forEach(function(id,idx){order[id]=idx;});
+      d.incidents.sort(function(a,b){return (order[a.incident_id]||0)-(order[b.incident_id]||0);});
+      list.innerHTML=d.incidents.map(function(i){
+        var sc=i.status==='Açıq'?'s-aciq':i.status==='İcrada'?'s-icrada':'s-hell';
+        var risk=i.risk_color?'<span class="dot d-'+i.risk_color+'"></span>'+i.risk_color:'';
+        return '<div class="st-card"><div class="inc-top"><span class="idcode">'+i.incident_id+'</span>'+
+          '<span class="status-pill '+sc+'">'+i.status+'</span></div>'+
+          '<div class="inc-meta">'+i.incident_type+(risk?' · '+risk:'')+'<br>Xətt '+(i.route||'—')+' · Avtobus '+(i.bus_no||'—')+'<br>'+fmtDT(i.created_at)+'</div>'+
+          (i.occ_message?'<div class="occ-msg"><span class="lbl">OCC mesajı:</span>'+i.occ_message+'</div>':'')+
+        '</div>';
+      }).join('');
+    })
+    .catch(function(){ list.innerHTML='<div class="empty">Xəta. İnternet bağlantısını yoxlayın.</div>'; });
+}
+
+// ════ AVTOBUS PARKI ════
+var parkMap=null, parkLoaded=false;
+function parkInit(){
+  if(!parkLoaded){ parkRender(); parkLoaded=true; }
+  if(parkMap) setTimeout(function(){parkMap.invalidateSize();},200);
+}
+function parkRender(){
+  var total=0, elek=0;
+  DEPO_INFO.forEach(function(d){ total+=d.buses; if((d.fleet||'').indexOf('elektrik')>-1) elek+=d.buses; });
+  document.getElementById('park-stats').innerHTML=
+    '<div class="sc"><div class="sn">'+total+'</div><div class="sl">Cəmi avtobus</div></div>'+
+    '<div class="sc"><div class="sn">'+DEPO_INFO.length+'</div><div class="sl">Depo</div></div>'+
+    '<div class="sc"><div class="sn elek">'+elek+'</div><div class="sl">Elektrik avtobus</div></div>'+
+    '<div class="sc"><div class="sn elek">'+Math.round(elek/total*100)+'%</div><div class="sl">Elektrik payı</div></div>';
+
+  // xəritə
+  parkMap=L.map('park-map').setView([40.42,49.85],9);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(parkMap);
+  DEPO_INFO.forEach(function(d){
+    if(d.lat&&d.lon){
+      L.marker([d.lat,d.lon]).addTo(parkMap)
+        .bindPopup('<b>'+d.name+'</b><br>'+d.buses+' avtobus'+(d.fleet?'<br>'+d.fleet:''));
+    }
+  });
+
+  // kartlar — hadisə statistikası ilə
+  var grid=document.getElementById('park-grid');
+  function routesCount(d){ return DEPO_ROUTES[d.name]?DEPO_ROUTES[d.name].length:(d.routes_n||0); }
+  function card(d, inc){
+    var isElek=(d.fleet||'').indexOf('elektrik')>-1;
+    return '<div class="depo-card'+(isElek?' elek':'')+'">'+
+      '<h3>'+d.name+'</h3>'+
+      (d.fleet?'<span class="fleet-tag'+(isElek?' elek':'')+'">'+d.fleet+'</span>':'<span class="fleet-tag">Növ qeyd olunmayıb</span>')+
+      '<div class="depo-stat"><span>Avtobus sayı</span><b>'+d.buses+'</b></div>'+
+      '<div class="depo-stat"><span>Marşrut sayı</span><b>'+routesCount(d)+'</b></div>'+
+      '<div class="depo-stat"><span>Hadisə (cəmi)</span><b>'+(inc.total||0)+'</b></div>'+
+      '<div class="depo-stat"><span>Açıq hadisə</span><b style="color:'+((inc.open||0)>0?'#e63946':'#1D9E75')+'">'+(inc.open||0)+'</b></div>'+
+      (d.manager?'<div class="depo-contact">👤 '+d.manager+'<br>📞 '+d.phone+'</div>':'')+
+    '</div>';
+  }
+  // hadisə statistikasını çək
+  var incByDepo={};
+  function paint(){
+    grid.innerHTML=DEPO_INFO.map(function(d){ return card(d, incByDepo[d.name]||{}); }).join('');
+  }
+  paint();
+  if(SU!=="BURAYA_APPS_SCRIPT_URL_YAZIN"){
+    fetch(SU+"?action=getIncidents").then(function(r){return r.json();}).then(function(res){
+      if(!res.success)return;
+      res.incidents.forEach(function(i){
+        if(!incByDepo[i.depo]) incByDepo[i.depo]={total:0,open:0};
+        incByDepo[i.depo].total++;
+        if(i.status==='Açıq') incByDepo[i.depo].open++;
+      });
+      paint();
+    }).catch(function(){});
+  }
+}
+
+// ════ MARŞRUTLAR ════
+var routesMap=null, routesLoaded=false, routeDepoF='Hamısı', selRoute=null, routeStopLayer=null;
+var routeIncCounts=null;
+function routesInit(){
+  if(!routesLoaded){ routesRender(); routesLoaded=true; }
+  if(routesMap) setTimeout(function(){routesMap.invalidateSize();},200);
+}
+function allRoutesByDepo(){
+  var out=[];
+  Object.keys(DEPO_ROUTES).sort().forEach(function(depo){
+    DEPO_ROUTES[depo].forEach(function(r){ out.push({route:r,depo:depo}); });
+  });
+  return out;
+}
+function routesRender(){
+  var depos=['Hamısı'].concat(Object.keys(DEPO_ROUTES).sort());
+  document.getElementById('route-depo-filter').innerHTML=depos.map(function(d){
+    return '<button class="fb'+(d===routeDepoF?' active':'')+'" onclick="setRouteDepo(\''+d+'\',this)">'+d+'</button>';
+  }).join('');
+  paintRoutes();
+}
+function setRouteDepo(d,btn){
+  routeDepoF=d;
+  document.querySelectorAll('#route-depo-filter .fb').forEach(function(b){b.classList.remove('active');});
+  btn.classList.add('active');
+  paintRoutes();
+}
+function paintRoutes(){
+  var list=allRoutesByDepo().filter(function(x){return routeDepoF==='Hamısı'||x.depo===routeDepoF;});
+  document.getElementById('route-grid').innerHTML=list.map(function(x){
+    return '<button class="route-chip'+(selRoute===x.route?' sel':'')+'" onclick="selectRoute(\''+x.route+'\')">'+
+      '<div class="rn">'+x.route+'</div><div class="rd">'+x.depo+'</div></button>';
+  }).join('');
+}
+function selectRoute(r){
+  selRoute=r; paintRoutes();
+  var dir=(typeof ROUTE_DIR!=='undefined'&&ROUTE_DIR[r])||'';
+  // dayanacaqları tap
+  var stops=STOPS.filter(function(s){ return (STOP_ROUTES[s[3]]||[]).indexOf(r)>-1; });
+  var det=document.getElementById('route-detail');
+  det.style.display='block';
+  var incTxt = routeIncCounts ? ('<div class="depo-stat"><span>Hadisə sayı (sistem)</span><b>'+(routeIncCounts[r]||0)+'</b></div>') : '';
+  det.innerHTML='<div class="card" style="margin:14px 0"><div class="card-title">Marşrut '+r+'</div>'+
+    (dir?'<div class="depo-stat"><span>İstiqamət</span><b style="text-align:right;max-width:60%">'+dir+'</b></div>':'')+
+    '<div class="depo-stat"><span>Dayanacaq sayı</span><b>'+stops.length+'</b></div>'+incTxt+'</div>';
+  // xəritə
+  var mapEl=document.getElementById('routes-map'); mapEl.style.display='block';
+  if(!routesMap){
+    routesMap=L.map('routes-map').setView([40.41,49.87],11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(routesMap);
+  }
+  setTimeout(function(){routesMap.invalidateSize();},200);
+  if(routeStopLayer) routesMap.removeLayer(routeStopLayer);
+  routeStopLayer=L.layerGroup().addTo(routesMap);
+  var pts=[];
+  // əsl marşrut xətti (göy) — dayanacaqlardan ƏVVƏL ki, nöqtələr üstdə qalsın
+  if(typeof ROUTE_LINES!=='undefined' && ROUTE_LINES[r]){
+    ROUTE_LINES[r].forEach(function(seg){
+      if(seg.length>1){
+        routeStopLayer.addLayer(L.polyline(seg,{color:'#2563EB',weight:4,opacity:.75}));
+        seg.forEach(function(c){pts.push(c);});
+      }
+    });
+  }
+  stops.forEach(function(s){
+    pts.push([s[0],s[1]]);
+    routeStopLayer.addLayer(L.circleMarker([s[0],s[1]],{radius:5,fillColor:'#e63946',color:'#fff',weight:1.5,fillOpacity:.95}).bindPopup(s[2]));
+  });
+  if(pts.length) routesMap.fitBounds(pts,{padding:[30,30]});
+  // hadisə sayları (bir dəfə çək)
+  if(!routeIncCounts&&SU!=="BURAYA_APPS_SCRIPT_URL_YAZIN"){
+    fetch(SU+"?action=getIncidents").then(function(x){return x.json();}).then(function(res){
+      if(!res.success)return;
+      routeIncCounts={};
+      res.incidents.forEach(function(i){ if(i.route) routeIncCounts[i.route]=(routeIncCounts[i.route]||0)+1; });
+      if(selRoute===r) selectRoute(r);
+    }).catch(function(){});
+  }
+}
+
+// ════ OCC PANEL ════
+var ALL=[], ME=null, CUR=null, F={tip:'',natamam:'',dup:''};
+var occMap=null, markerLayer=null, heatLayer=null, heatOn=false, occRouteLayer=null;
+var ROLE_LABEL={admin:'Admin',occ:'OCC',tehlukesizlik:'Təhlükəsizlik',depo:'Depo',hr:'HR/Legal'};
+function canEdit(){return ME&&(ME.rol==='occ'||ME.rol==='admin');}
+function slaInfo(inc){
+  if(inc.status==='Həll edildi') return {txt:'Həll edildi',cls:'sla-ok'};
+  var t=parseISO(inc.created_at); if(!t) return {txt:'—',cls:''};
+  var mins=Math.floor((Date.now()-t)/60000), h=Math.floor(mins/60), m=mins%60;
+  var txt=(h>0?h+'s ':'')+m+'d';
+  var crit=(inc.risk_color==='Qırmızı'||inc.risk_color==='Qara')?60:180;
+  return {txt:txt, cls:mins>crit?'sla-crit':(mins>crit/2?'sla-warn':'sla-ok')};
+}
+function switchAuth(tab,btn){
+  document.querySelectorAll('.auth-tab').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');
+  document.getElementById('login-form').style.display=tab==='login'?'block':'none';
+  document.getElementById('register-form').style.display=tab==='register'?'block':'none';
+}
+function toggleDepoField(){document.getElementById('depo-field').style.display=document.getElementById('rrol').value==='depo'?'block':'none';}
+function showPanel(u){
+  ME=u;
+  document.getElementById('auth-wrap').style.display='none';
+  document.getElementById('occ-panel').style.display='block';
+  document.getElementById('huser').textContent=u.ad;
+  document.getElementById('role-badge').textContent=ROLE_LABEL[u.rol]||u.rol;
+  occYukle();
+}
+function doLogin(){
+  var u=document.getElementById('lu').value.trim(),p=document.getElementById('lp').value,e=document.getElementById('lerr');
+  e.style.display='none';
+  if(!u||!p){e.textContent="Hər iki sahəni doldurun";e.style.display='block';return;}
+  apiPost({action:'login',username:u,sifre:p},function(d){
+    if(d.success){var user={ad:d.ad,username:d.username,rol:d.rol,depo:d.depo};localStorage.setItem('bb_occ',JSON.stringify(user));showPanel(user);}
+    else{e.textContent=d.error||"Xəta";e.style.display='block';}
+  });
+}
+function doRegister(){
+  var a=document.getElementById('ra').value.trim(),u=document.getElementById('ru').value.trim(),p=document.getElementById('rp').value;
+  var rol=document.getElementById('rrol').value,depo=document.getElementById('rdepo').value;
+  var e=document.getElementById('rerr'),o=document.getElementById('rok');e.style.display='none';o.style.display='none';
+  if(!a||!u||!p||!rol){e.textContent="Bütün sahələri doldurun";e.style.display='block';return;}
+  if(p.length<4){e.textContent="Şifrə ən azı 4 simvol";e.style.display='block';return;}
+  apiPost({action:'register',ad:a,username:u,sifre:p,rol:rol,depo:depo},function(d){
+    if(d.success){o.textContent="Qeydiyyat uğurlu! İndi daxil olun.";o.style.display='block';['ra','ru','rp'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('rrol').value='';}
+    else{e.textContent=d.error||"Xəta";e.style.display='block';}
+  });
+}
+function cixis(){
+  ME=null;localStorage.removeItem('bb_occ');
+  document.getElementById('occ-panel').style.display='none';
+  document.getElementById('auth-wrap').style.display='flex';
+  document.getElementById('lu').value='';document.getElementById('lp').value='';
+}
+function switchSub(s,btn){
+  document.querySelectorAll('.subtab').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');
+  document.querySelectorAll('.subview').forEach(function(x){x.classList.remove('active');});
+  document.getElementById('sub-'+s).classList.add('active');
+  if(s==='map'){ initOccMap(); }
+  if(s==='an'){ renderAnalytics(); }
+}
+function occYukle(){
+  if(SU==="BURAYA_APPS_SCRIPT_URL_YAZIN"){document.getElementById('ldiv').textContent="⚠️ Script URL qeyd olunmayıb.";return;}
+  document.getElementById('ldiv').style.display='block';
+  document.getElementById('mtbl').style.display='none';document.getElementById('empdiv').style.display='none';
+  fetch(SU+"?action=getIncidents").then(function(r){return r.json();}).then(function(d){
+    if(d.success){
+      ALL=d.incidents;
+      if(ME&&ME.rol==='depo'&&ME.depo){ALL=ALL.filter(function(i){return i.depo===ME.depo;});}
+      occStats();occRender();
+      if(document.getElementById('sub-map').classList.contains('active')) refreshOccMap();
+      if(document.getElementById('sub-an').classList.contains('active')) renderAnalytics();
+      document.getElementById('lupdate').textContent='Son: '+new Date().toLocaleTimeString('az-AZ',{hour:'2-digit',minute:'2-digit'});
+    }
+  }).catch(function(){document.getElementById('ldiv').textContent="Xəta baş verdi.";});
+}
+function occStats(){
+  document.getElementById('st0').textContent=ALL.length;
+  document.getElementById('st1').textContent=ALL.filter(function(i){return i.status==='Açıq';}).length;
+  document.getElementById('st2').textContent=ALL.filter(function(i){return i.status==='İcrada';}).length;
+  document.getElementById('st3').textContent=ALL.filter(function(i){return i.status==='Həll edildi';}).length;
+  document.getElementById('st4').textContent=ALL.filter(function(i){return i.incomplete==='Bəli';}).length;
+}
+function setOccFilter(type,val,btn){
+  if(type==='tip'){F.tip=val;F.natamam='';F.dup='';}
+  else if(type==='natamam'){F.natamam=(F.natamam==='Bəli'?'':'Bəli');F.tip='';F.dup='';}
+  else if(type==='dup'){F.dup=(F.dup==='Bəli'?'':'Bəli');F.tip='';F.natamam='';}
+  document.querySelectorAll('#sub-tbl .fb').forEach(function(b){b.classList.remove('active');});
+  if((type==='natamam'&&F.natamam)||(type==='dup'&&F.dup)){btn.classList.add('active');}
+  else if(type==='tip'){btn.classList.add('active');}
+  else{document.querySelector('#sub-tbl .fb').classList.add('active');}
+  occRender();
+}
+function occFiltered(){
+  var s=document.getElementById('srch').value.toLowerCase();
+  return ALL.filter(function(i){
+    var tm=!F.tip||i.incident_type===F.tip;
+    var nm=!F.natamam||i.incomplete===F.natamam;
+    var dm=!F.dup||i.is_duplicate===F.dup;
+    var sm=!s||(i.incident_id||'').toLowerCase().includes(s)||(i.driver_id||'').toLowerCase().includes(s)||(i.route||'').toLowerCase().includes(s)||(i.bus_no||'').toLowerCase().includes(s)||(i.depo||'').toLowerCase().includes(s);
+    return tm&&nm&&dm&&sm;
+  });
+}
+function occRender(){
+  var list=occFiltered();
+  document.getElementById('ldiv').style.display='none';
+  if(!list.length){document.getElementById('mtbl').style.display='none';document.getElementById('empdiv').style.display='block';return;}
+  document.getElementById('empdiv').style.display='none';document.getElementById('mtbl').style.display='table';
+  document.getElementById('tbody').innerHTML=list.map(function(i){
+    var risk=i.risk_color?'<span class="dot d-'+i.risk_color+'"></span>'+i.risk_color:'<span style="color:#ccc">—</span>';
+    var tags=(i.incomplete==='Bəli'?' <span class="tag tag-natamam">NATAMAM</span>':'')+(i.is_duplicate==='Bəli'?' <span class="tag tag-dup">DUBLİKAT</span>':'');
+    var sla=slaInfo(i);
+    var stCol=i.status==='Açıq'?'#e63946':i.status==='İcrada'?'#BA7517':'#1D9E75';
+    return '<tr>'+
+      '<td><span class="idcode">'+i.incident_id+'</span>'+tags+'</td>'+
+      '<td><span class="sla '+sla.cls+'">'+sla.txt+'</span></td>'+
+      '<td style="font-size:12px">'+(i.depo||'—')+'</td>'+
+      '<td><code style="font-size:12px;background:#f4f5f7;padding:2px 6px;border-radius:4px">'+(i.driver_id||'—')+'</code></td>'+
+      '<td>Xətt <strong>'+(i.route||'')+'</strong><br>Avt. <strong>'+(i.bus_no||'')+'</strong></td>'+
+      '<td><span class="badge '+(TC[i.incident_type]||'')+'">'+(i.incident_type||'')+'</span></td>'+
+      '<td style="font-size:12px">'+risk+'</td>'+
+      '<td style="font-size:12px;font-weight:600;color:'+stCol+'">'+i.status+'</td>'+
+      '<td><button class="det-btn" onclick="openModal(\''+i.incident_id+'\')">Detallar</button></td>'+
+    '</tr>';
+  }).join('');
+}
+function initOccMap(){
+  if(occMap){ setTimeout(function(){occMap.invalidateSize();},200); refreshOccMap(); return; }
+  occMap=L.map('occ-map').setView([40.4093,49.8671],11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(occMap);
+  occRouteLayer=L.layerGroup().addTo(occMap);
+  markerLayer=L.layerGroup().addTo(occMap);
+  refreshOccMap();
+}
+function refreshOccMap(){
+  if(!occMap)return;
+  markerLayer.clearLayers();
+  if(occRouteLayer) occRouteLayer.clearLayers();
+  var pts=[];
+  occFiltered().forEach(function(i){
+    var lat=parseFloat(i.lat), lon=parseFloat(i.lon);
+    if(isNaN(lat)||isNaN(lon))return;
+    pts.push([lat,lon,0.6]);
+    var col=RISK_HEX[i.risk_color]||'#185FA5';
+    var mk=L.circleMarker([lat,lon],{radius:8,fillColor:col,color:'#fff',weight:2,fillOpacity:.9});
+    mk.bindPopup('<b>'+i.incident_id+'</b><br>'+(i.incident_category||i.incident_type)+'<br>Xətt '+i.route+' / '+i.bus_no+'<br>'+(i.risk_color||'')+' · '+i.status+'<br><a href="#" onclick="showOccRoute(\''+i.route+'\');return false;">🔵 Marşrutu göstər</a> · <a href="#" onclick="occMap.closePopup();openModal(\''+i.incident_id+'\');return false;">Detallar →</a>');
+    markerLayer.addLayer(mk);
+  });
+  if(heatLayer){ occMap.removeLayer(heatLayer); heatLayer=null; }
+  if(heatOn&&pts.length){ heatLayer=L.heatLayer(pts,{radius:25,blur:18,maxZoom:14}).addTo(occMap); }
+}
+function toggleHeat(){ heatOn=!heatOn; document.getElementById('heat-btn').classList.toggle('active',heatOn); refreshOccMap(); }
+function showOccRoute(r){
+  if(!occMap||!occRouteLayer) return;
+  occRouteLayer.clearLayers();
+  if(typeof ROUTE_LINES!=='undefined' && ROUTE_LINES[r]){
+    var pts=[];
+    ROUTE_LINES[r].forEach(function(seg){
+      if(seg.length>1){ occRouteLayer.addLayer(L.polyline(seg,{color:'#2563EB',weight:4,opacity:.7})); seg.forEach(function(c){pts.push(c);}); }
+    });
+    if(pts.length) occMap.fitBounds(pts,{padding:[40,40]});
+  } else { alert('Bu marşrutun xətti tapılmadı: '+r); }
+  occMap.closePopup();
+}
+function bars(cid,counts,colorFn){
+  var el=document.getElementById(cid);
+  var entries=Object.keys(counts).map(function(k){return [k,counts[k]];}).sort(function(a,b){return b[1]-a[1];});
+  if(!entries.length){el.innerHTML='<div style="color:#aaa;font-size:13px">Məlumat yoxdur</div>';return;}
+  var max=entries[0][1];
+  el.innerHTML=entries.map(function(e){
+    var w=Math.max(2,Math.round(e[1]/max*100)), col=colorFn?colorFn(e[0]):'#1a1a2e';
+    return '<div class="bar-row"><div class="bar-label" title="'+e[0]+'">'+e[0]+'</div><div class="bar-track"><div class="bar-fill" style="width:'+w+'%;background:'+col+'">'+e[1]+'</div></div></div>';
+  }).join('');
+}
+function renderAnalytics(){
+  var byType={},byRisk={},byDepo={},byHour={},byRoute={},byCat={};
+  ALL.forEach(function(i){
+    if(i.incident_type)byType[i.incident_type]=(byType[i.incident_type]||0)+1;
+    if(i.risk_color)byRisk[i.risk_color]=(byRisk[i.risk_color]||0)+1;
+    if(i.depo)byDepo[i.depo]=(byDepo[i.depo]||0)+1;
+    if(i.route)byRoute[i.route]=(byRoute[i.route]||0)+1;
+    if(i.incident_category)byCat[i.incident_category]=(byCat[i.incident_category]||0)+1;
+    var t=fmtTimeS(i.incident_at||i.created_at); if(t){var h=t.split(':')[0]+':00';byHour[h]=(byHour[h]||0)+1;}
+  });
+  bars('ch-type',byType,function(k){return '#185FA5';});
+  bars('ch-risk',byRisk,function(k){return RISK_HEX[k]||'#1a1a2e';});
+  bars('ch-depo',byDepo);
+  var el=document.getElementById('ch-hour'), keys=Object.keys(byHour).sort();
+  if(!keys.length){el.innerHTML='<div style="color:#aaa;font-size:13px">Məlumat yoxdur</div>';}
+  else{
+    var max=Math.max.apply(null,keys.map(function(k){return byHour[k];}));
+    el.innerHTML=keys.map(function(k){var w=Math.max(2,Math.round(byHour[k]/max*100));return '<div class="bar-row"><div class="bar-label">'+k+'</div><div class="bar-track"><div class="bar-fill" style="width:'+w+'%">'+byHour[k]+'</div></div></div>';}).join('');
+  }
+  var topRoutes={};Object.keys(byRoute).map(function(k){return [k,byRoute[k]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,8).forEach(function(e){topRoutes[e[0]]=e[1];});
+  bars('ch-route',topRoutes);
+  bars('ch-cat',byCat);
+}
+function exportCSV(){
+  var rows=occFiltered();
+  if(!rows.length){alert("İxrac üçün məlumat yoxdur.");return;}
+  var cols=Object.keys(rows[0]);
+  var csv=cols.join(',')+'\n'+rows.map(function(r){
+    return cols.map(function(c){var v=(r[c]==null?'':r[c]).toString().replace(/"/g,'""');return '"'+v+'"';}).join(',');
+  }).join('\n');
+  var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='bakubus_hadiseler_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+}
+function ii(k,v){return '<div class="info-item"><div class="k">'+k+'</div><div class="v">'+(v||'—')+'</div></div>';}
+function riskBadge(c){if(!c)return '—';return '<span class="dot d-'+c+'"></span>'+c;}
+function selOpt(id,label,opts,cur){var o='<option value="">Seçin...</option>';opts.forEach(function(v){o+='<option'+(v===cur?' selected':'')+'>'+v+'</option>';});return '<div class="fg"><label>'+label+'</label><select id="'+id+'">'+o+'</select></div>';}
+function sbtn(s,cur){var col=s==='Açıq'?'#e63946':s==='İcrada'?'#BA7517':'#1D9E75',a=s===cur;return '<button style="flex:1;padding:10px;border:1.5px solid '+(a?col:'#e0e0e0')+';border-radius:8px;background:'+(a?col:'#fff')+';color:'+(a?'#fff':'#555')+';font-weight:'+(a?'600':'400')+';cursor:pointer;font-family:inherit;font-size:13px" onclick="changeStatus(\''+s+'\')">'+s+'</button>';}
+function openModal(id){
+  CUR=ALL.find(function(i){return i.incident_id===id;});if(!CUR)return;
+  var i=CUR,ed=canEdit();
+  document.getElementById('m-title').textContent=i.incident_id;
+  var sla=slaInfo(i);
+  var html='<div class="info-grid">'+
+    ii('Tip',i.incident_type)+ii('Status','<span class="sla '+sla.cls+'">'+i.status+' ('+sla.txt+')</span>')+
+    ii('Qeyd vaxtı',fmtDT(i.created_at))+ii('Hadisə vaxtı',fmtDT(i.incident_at))+
+    ii('Depo',i.depo)+ii('Sürücü ID',i.driver_id)+
+    ii('Marşrut/Avtobus','Xətt '+i.route+(i.route_direction?' ('+i.route_direction+')':'')+' / '+i.bus_no)+
+    ii('Natamam / Dublikat',((i.incomplete==='Bəli'?'Natamam ':'')+(i.is_duplicate==='Bəli'?'Dublikat':''))||'Xeyr')+
+  '</div>';
+  if(i.incident_type==='Qəza / hadisə'){
+    html+='<div class="sec-title">Hadisə təfərrüatı</div><div class="info-grid">'+
+      ii('Yer tipi',i.location_type)+ii('Ünvan',i.location_address)+
+      ii('Ən yaxın dayanacaq',i.nearest_stop_name)+ii('Marşrut uyğunluğu',i.route_match)+
+      ii('Hadisə növü',i.incident_category)+ii('Risk',riskBadge(i.risk_color))+
+      ii('Xəsarət',i.injury)+ii('102/103/Sığorta',i.emergency_insurance)+
+      ii('Avtobus statusu',i.bus_status)+ii('Xəttdən çıxma',fmtTimeS(i.removal_time))+
+      ii('Foto/video',i.photo_video)+ii('İlkin məsuliyyət',i.initial_liability)+
+      ii('Sürücü təsdiqi',i.driver_confirmed)+ii('Koordinat',(i.lat&&i.lon)?i.lat+', '+i.lon:'—')+
+    '</div>';
+    if(i.photo_url){html+='<a class="photo-link" href="'+i.photo_url+'" target="_blank">📎 Sübutu aç (Drive)</a>';}
+  }
+  if(i.note){html+='<div class="info-grid" style="margin-top:8px">'+ii('Qeyd',i.note)+'</div>';}
+  html+='<div class="sec-title">Sürücüyə mesaj</div>';
+  if(ed){
+    html+='<textarea id="m-occmsg" placeholder="Sürücü status bölməsində görəcək...">'+esc(i.occ_message)+'</textarea>'+
+      '<button class="msg-btn" onclick="sendMsg()">Mesajı göndər</button>';
+  } else { html+='<div class="info-item"><div class="v">'+(i.occ_message||'—')+'</div></div>'; }
+  html+='<div class="sec-title">OCC düzəlişi</div>';
+  if(ed){
+    html+='<div class="occ-grid">'+
+      selOpt('m-risk','Risk / Rəng',['Yaşıl','Sarı','Narıncı','Qırmızı','Qara'],i.risk_color)+
+      selOpt('m-liab','İlkin məsuliyyət',['Qarşı tərəf','Sürücü','DYP müəyyən edəcək','Məlum deyil'],i.initial_liability)+
+      selOpt('m-ins','102/103/Sığorta',['Heç biri çağırılmayıb','102 çağırıldı','103 çağırıldı','102 və 103 çağırıldı','Sığortaya məlumat verildi','102 çağırıldı və sığortaya məlumat verildi','102 və 103 çağırıldı, sığortaya məlumat verildi','Məlum deyil'],i.emergency_insurance)+
+      selOpt('m-cat','Hadisə növü',['Qəza (toqquşma)','Sərnişin xəsarəti','Güzgü zədəsi','Şüşə zədəsi','Dayanacaqda hadisə','Avtobus zolağında hadisə','Qarşı tərəfin yayınması','Digər'],i.incident_category)+
+      '<div class="fg full"><label>OCC qeydi</label><textarea id="m-note">'+esc(i.note)+'</textarea></div>'+
+    '</div><button class="save-btn" id="save-btn" onclick="saveModal()">Yadda saxla</button>';
+  } else { html+='<div class="ro-note">Düzəliş yalnız OCC/Admin üçündür.</div>'; }
+  html+='<div class="sec-title">Status</div><div class="occ-grid"><div class="fg full"><div style="display:flex;gap:8px">'+
+    sbtn('Açıq',i.status)+sbtn('İcrada',i.status)+sbtn('Həll edildi',i.status)+'</div></div></div>';
+  html+='<div class="sec-title">Dəyişiklik tarixçəsi</div><div id="audit-list"><div style="color:#aaa;font-size:13px">Yüklənir...</div></div>';
+  document.getElementById('modal-body').innerHTML=html;
+  document.getElementById('modal-bg').style.display='block';document.body.style.overflow='hidden';
+  loadAudit(id);
+}
+function changeStatus(s){if(!CUR)return;apiPost({action:'updateStatus',id:CUR.incident_id,status:s,user:ME?ME.ad:''},function(d){if(d.success){CUR.status=s;occYukle();openModal(CUR.incident_id);}});}
+function saveModal(){if(!CUR||!canEdit())return;var btn=document.getElementById('save-btn');btn.disabled=true;btn.textContent="Saxlanılır...";apiPost({action:'updateIncident',id:CUR.incident_id,user:ME?ME.ad:'',risk_color:document.getElementById('m-risk').value,initial_liability:document.getElementById('m-liab').value,emergency_insurance:document.getElementById('m-ins').value,incident_category:document.getElementById('m-cat').value,note:document.getElementById('m-note').value},function(d){if(d.success){occYukle();openModal(CUR.incident_id);}else{alert(d.error||"Xəta");btn.disabled=false;btn.textContent="Yadda saxla";}});}
+function sendMsg(){if(!CUR||!canEdit())return;var msg=document.getElementById('m-occmsg').value;apiPost({action:'occMessage',id:CUR.incident_id,message:msg,user:ME?ME.ad:''},function(d){if(d.success){CUR.occ_message=msg;alert("Mesaj göndərildi.");loadAudit(CUR.incident_id);}else{alert(d.error||"Xəta");}});}
+function loadAudit(id){fetch(SU+"?action=getAudit&id="+encodeURIComponent(id)).then(function(r){return r.json();}).then(function(d){var el=document.getElementById('audit-list');if(!el)return;if(d.success&&d.audit.length){el.innerHTML=d.audit.map(function(a){return '<div class="audit-item"><div class="au-top"><span class="au-user">'+a.user+'</span><span class="au-time">'+fmtDT(a.vaxt)+'</span></div><div class="au-action">'+a.action+'</div>'+(a.change?'<div class="au-change">'+a.change+'</div>':'')+'</div>';}).join('');}else{el.innerHTML='<div style="color:#aaa;font-size:13px">Tarixçə yoxdur</div>';}}).catch(function(){});}
+function closeModal(){document.getElementById('modal-bg').style.display='none';document.body.style.overflow='';CUR=null;}
+document.getElementById('modal-bg').addEventListener('click',function(e){if(e.target===this)closeModal();});
+
+// ════ INIT ════
+(function(){
+  try{var s=localStorage.getItem('bb_occ');if(s){var u=JSON.parse(s);if(u&&u.ad&&u.username){showPanel(u);}}}catch(e){}
+  var h=(location.hash||'').replace('#','');
+  if(['home','bildir','status','park','routes','occ'].indexOf(h)>-1){ go(h); } else { homeLoad(); }
+  flushQueue();
+})();
+setInterval(function(){if(ME&&document.getElementById('modal-bg').style.display!=='block'&&document.getElementById('view-occ').classList.contains('active'))occYukle();},60000);
+</script>
+</body>
+</html>
